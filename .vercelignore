@@ -1,0 +1,5 @@
+# 배포에는 작성기 HTML과 index.html만 필요
+서식/
+.claude/
+CLAUDE.md
+HANDOFF.md
