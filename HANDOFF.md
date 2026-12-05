@@ -5,7 +5,9 @@
 - 덕수 2·3구역 엑셀로 모든 칸 일치 확인(107 = 782,100,000 / 112 = 632,100,000).
 - 탭 구성: 0. 자료 준비(체크리스트) · 1. 각 사업연도 소득 · 2. 과세표준 · 신고서 작성(서식 전체 + 바로가기).
 - 값 색: 엑셀 일치 파랑 · 불일치 빨강 · 이전 페이지 연동 짙은 회색 · 대조 없음 검정. 음수는 △.
-- GitHub 저장소 corp-tax-singo(main), Vercel 자동 배포 연결.
+- GitHub: https://github.com/cho-kyeongseon/corp-tax-singo (main)
+- Vercel: 프로젝트 corp-tax-singo (팀 sunny-f574), main 푸시 때마다 자동 배포.
+- 이 PC의 Vercel CLI는 터미널에서 `vercel.cmd`로 실행(PowerShell 실행 정책 때문에 vercel.ps1·npm.ps1은 막힘).
 
 ## 다음 할 일
 - 4구역: ③ 산출세액 113~119 (4구역_덕수자료 엑셀)
