@@ -4,6 +4,7 @@
 !베이스자료/엑셀/*.xlsx
 ~$*
 _t*.xlsx
+작성기_저장_*.json
 
 # 로컬 설정·배포 정보
 .claude/settings.local.json
