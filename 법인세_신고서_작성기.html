@@ -107,6 +107,14 @@ ul.check small{color:var(--muted)}
 .sheet img{display:block;width:100%;height:auto}
 .sheet .v{position:absolute;transform:translateY(-50%);white-space:nowrap;color:var(--mark);
   font-size:1.45cqw;font-weight:600;font-family:"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+/* 글자칸(왼쪽 맞춤) · 선택칸 동그라미 */
+.sheet .v.t{text-align:left}
+.sheet .v.bg{background:#fff;padding:0 3cqw}
+.sheet .mk{position:absolute;transform:translate(-50%,-50%);border:.16cqw solid var(--mark);border-radius:50%;pointer-events:none}
+td.amt.txt input{text-align:left;font-weight:500}
+td.amt select{width:100%;border:0;background:transparent;font:inherit;font-weight:600;padding:8px 6px;cursor:pointer}
+td.amt select:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+td.amt select option{color:var(--ink);background:var(--panel)}
 
 td.name{min-width:120px}
 @media (max-width:640px){
@@ -120,6 +128,7 @@ td.name{min-width:120px}
   .sheet-wrap{max-width:none;margin:0;page-break-after:always}
   .sheet{box-shadow:none}
   .sheet .v{color:#000}
+  .sheet .mk{border-color:#000}
   @page{size:A4;margin:0}
 }
 </style>
@@ -165,6 +174,10 @@ const FORMS = {
    work: 서식에 없는 보조 계산표 {title, fields} — no에 이름 키('nol_bal' 등) 사용,
          xl {sheet, label, scale}로 엑셀 시트의 항목 이름 행(B열)을 읽음, unit '%' 지원
          xl {sheet, cell}이면 그 셀을 바로 읽음 (예: 세율표 D6)
+   글자칸 type 'text': 값은 글자 그대로 저장. pos {x: 글자 왼쪽 끝 px, y}, pos.c면 x가 가운데, pos.bg면 흰 바탕(서식의 점 가림)
+         xl.part n: 엑셀 한 셀에 쉼표로 여러 값을 적었을 때 n번째(0부터) 조각만 읽음
+   선택칸 type 'choice': opts [[번호, 뜻]…]를 드롭다운으로 고름(값은 번호로 저장). 엑셀에서 opts 밖의 번호가 오면 빨간 경고.
+         marks {번호: [x, y, 너비px]} — 서식 그림의 그 번호 위에 동그라미. 엑셀 '1.내국'처럼 앞 숫자를 번호로 읽음
    세율 칸(unit '%')은 % 없이 숫자로 저장(20% → 20)하고 입력 페이지에는 '20%', 서식 위에는 '20'으로 표시
    계산은 모든 구역을 한꺼번에 하므로 앞 페이지 값이 뒤 페이지로 그대로 이어짐
    ===================================================================== */
@@ -489,7 +502,83 @@ const ZONES = [
       },
     ],
   },
-  // ── 1구역(1호 앞쪽 글자칸)부터 여기에 이어서 추가 ──
+  {
+    // 1호 앞쪽 글자칸 — 엑셀 '기업개황' 시트: A열 칸 · D열 서식에 적을 값 (계산 없음)
+    // 글자칸은 글자 그대로, 선택칸은 드롭다운으로 고르고 서식 그림의 그 번호에 동그라미
+    // 엑셀 칸 목록에 없는 ⑫ 수시부과기간 · ㉑ 납부일 · ㉒ 연장승인 · ㉚ 환율 · ㉝ 계산방법 · ㊽~㊿ 환급계좌는 두지 않음
+    id: 'z1', tab: '1호 기본사항', form: 'f1', title: '신고서 앞쪽 글자칸', range: '①~㊱, ㊺~㊼',
+    fields: [
+      { no: 1, name: '① 사업자등록번호', type: 'text', xl: { sheet: '기업개황', label: '①', valCol: 3 }, pos: { x: 416, y: 321 } },
+      { no: 2, name: '② 법인등록번호', type: 'text', xl: { sheet: '기업개황', label: '②', valCol: 3 }, pos: { x: 1038, y: 321 } },
+      { no: 3, name: '③ 법인명', type: 'text', xl: { sheet: '기업개황', label: '③', valCol: 3 }, pos: { x: 416, y: 353 } },
+      { no: 4, name: '④ 전화번호', type: 'text', xl: { sheet: '기업개황', label: '④', valCol: 3 }, pos: { x: 1038, y: 353 } },
+      { no: 5, name: '⑤ 대표자성명', type: 'text', xl: { sheet: '기업개황', label: '⑤', valCol: 3 }, pos: { x: 416, y: 384 } },
+      { no: 6, name: '⑥ 전자우편주소', type: 'text', xl: { sheet: '기업개황', label: '⑥', valCol: 3 }, pos: { x: 1038, y: 384 } },
+      { no: 7, name: '⑦ 소재지', type: 'text', xl: { sheet: '기업개황', label: '⑦', valCol: 3 }, pos: { x: 416, y: 416 } },
+      // 엑셀은 ⑧⑨를 한 행('⑧⑨')에 '업태, 종목'으로 줌 — 쉼표 앞은 ⑧, 뒤는 ⑨
+      { no: 8, name: '⑧ 업태', type: 'text', xl: { sheet: '기업개황', label: '⑧⑨', valCol: 3, part: 0 }, pos: { x: 416, y: 447 } },
+      { no: 9, name: '⑨ 종목', type: 'text', xl: { sheet: '기업개황', label: '⑧⑨', valCol: 3, part: 1 }, pos: { x: 825, y: 447 } },
+      { no: 10, name: '⑩ 주업종코드', type: 'text', xl: { sheet: '기업개황', label: '⑩', valCol: 3 }, pos: { x: 1220, y: 447 } },
+      // 사업연도는 한 줄로 (서식의 점 자리 대신 흰 바탕 위에 가운데)
+      { no: 11, name: '⑪ 사업연도', note: '한 줄로 입력 (시작일~종료일)', type: 'text',
+        xl: { sheet: '기업개황', label: '⑪', valCol: 3 }, pos: { x: 610, y: 478, c: true, bg: true } },
+      { no: 13, name: '⑬ 법인 구분', type: 'choice', opts: [[1, '내국'], [2, '외국'], [3, '외투']],
+        xl: { sheet: '기업개황', label: '⑬', valCol: 3 }, marks: { 1: [422, 520], 2: [522, 520], 3: [611, 520] } },
+      { no: 14, name: '⑭ 조정구분', type: 'choice', opts: [[1, '외부'], [2, '자기']],
+        xl: { sheet: '기업개황', label: '⑭', valCol: 3 }, marks: { 1: [1044, 520], 2: [1156, 520] } },
+      { no: 15, name: '⑮ 종류별 구분', type: 'choice',
+        opts: [[11, '중소·상장'], [21, '중소·코스닥'], [30, '중소·기타'], [71, '중견·상장'], [72, '중견·코스닥'], [73, '중견·기타'],
+          [81, '상호출자·상장'], [82, '상호출자·코스닥'], [83, '상호출자·기타'], [91, '그외·상장'], [92, '그외·코스닥'], [93, '그외·기타'],
+          [60, '비영리·중소'], [74, '비영리·중견'], [84, '비영리·상호출자'], [94, '비영리·그외'], [50, '당기순이익과세']],
+        xl: { sheet: '기업개황', label: '⑮', valCol: 3 },
+        marks: { 11: [442, 638, 40], 21: [443, 670, 40], 30: [445, 702, 40], 60: [445, 749, 40],
+          71: [520, 638, 40], 72: [522, 670, 40], 73: [522, 702, 40], 74: [522, 748, 40],
+          81: [598, 638, 40], 82: [600, 670, 40], 83: [600, 702, 40], 84: [600, 749, 40],
+          91: [675, 638, 40], 92: [677, 670, 40], 93: [677, 702, 40], 94: [677, 749, 40], 50: [765, 749, 40] } },
+      { no: 16, name: '⑯ 외부감사대상', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '⑯', valCol: 3 }, marks: { 1: [1044, 578], 2: [1180, 578] } },
+      { no: 17, name: '⑰ 신고구분', type: 'choice',
+        opts: [[1, '정기신고'], [2, '수정신고'], [3, '기한후 신고'], [4, '중도폐업신고'], [5, '경정청구']],
+        xl: { sheet: '기업개황', label: '⑰', valCol: 3 },
+        marks: { 1: [1044, 638], 2: [1046, 670], 3: [1046, 702], 4: [1046, 732], 5: [1046, 765] } },
+      { no: 18, name: '⑱ 법인유형별 구분', type: 'text', xl: { sheet: '기업개황', label: '⑱', valCol: 3 }, pos: { x: 416, y: 796 } },
+      { no: '18c', name: '⑱ 법인유형별 구분 · 코드', type: 'text', pos: { x: 711, y: 796 } },
+      { no: 19, name: '⑲ 결산확정일', type: 'text', xl: { sheet: '기업개황', label: '⑲', valCol: 3 }, pos: { x: 1038, y: 796 } },
+      { no: 20, name: '⑳ 신고일', type: 'text', xl: { sheet: '기업개황', label: '⑳', valCol: 3 }, pos: { x: 416, y: 827 } },
+      // ㉓~㊱ 해당 1 · 미해당 2 (엑셀은 ㉕~㉙ · ㉛㉜ · ㉞㉟㊱을 한 행으로 줌)
+      { no: 23, name: '㉓ 주식변동', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉓', valCol: 3 }, marks: { 1: [676, 932], 2: [768, 932] } },
+      { no: 24, name: '㉔ 장부전산화', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉔', valCol: 3 }, marks: { 1: [1279, 932], 2: [1376, 932] } },
+      { no: 25, name: '㉕ 사업연도의제', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉕~㉙', valCol: 3 }, marks: { 1: [676, 962], 2: [768, 962] } },
+      { no: 26, name: '㉖ 결손금소급공제 법인세환급신청', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉕~㉙', valCol: 3 }, marks: { 1: [1279, 962], 2: [1376, 962] } },
+      { no: 27, name: '㉗ 감가상각방법(내용연수)신고서 제출', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉕~㉙', valCol: 3 }, marks: { 1: [676, 994], 2: [768, 994] } },
+      { no: 28, name: '㉘ 재고자산등평가방법신고서 제출', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉕~㉙', valCol: 3 }, marks: { 1: [1279, 994], 2: [1376, 994] } },
+      { no: 29, name: '㉙ 기능통화 채택 재무제표 작성', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉕~㉙', valCol: 3 }, marks: { 1: [676, 1026], 2: [768, 1026] } },
+      { no: 31, name: '㉛ 동업기업의 출자자(동업자)', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉛ ㉜', valCol: 3 }, marks: { 1: [676, 1058], 2: [768, 1058] } },
+      { no: 32, name: '㉜ 한국채택국제회계기준(K-IFRS)적용', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉛ ㉜', valCol: 3 }, marks: { 1: [1279, 1058], 2: [1376, 1058] } },
+      { no: 34, name: '㉞ 미환류소득에 대한 법인세 신고', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉞ ㉟ ㊱', valCol: 3 }, marks: { 1: [1279, 1088], 2: [1376, 1088] } },
+      { no: 35, name: '㉟ 성실신고확인서 제출', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉞ ㉟ ㊱', valCol: 3 }, marks: { 1: [676, 1120], 2: [768, 1120] } },
+      { no: 36, name: '㊱ 부동산임대업 주업법인', type: 'choice', opts: [[1, '해당'], [2, '미해당']],
+        xl: { sheet: '기업개황', label: '㉞ ㉟ ㊱', valCol: 3 }, marks: { 1: [1279, 1120], 2: [1376, 1120] } },
+      // 조정자 (엑셀에 값 없음 — 직접 입력)
+      { no: 45, name: '㊺ 조정반번호', type: 'text', pos: { x: 480, y: 1515 } },
+      { no: 46, name: '㊻ 조정자관리번호', type: 'text', pos: { x: 480, y: 1563 } },
+      { no: '47a', name: '㊼ 조정자 · 성명', type: 'text', pos: { x: 1126, y: 1508 } },
+      { no: '47b', name: '㊼ 조정자 · 사업자등록번호', type: 'text', pos: { x: 1126, y: 1539 } },
+      { no: '47c', name: '㊼ 조정자 · 전화번호', type: 'text', pos: { x: 1126, y: 1571 } },
+    ],
+  },
+  // ── 다음 구역부터 여기에 이어서 추가 ──
 ];
 
 /* =====================================================================
@@ -530,10 +619,25 @@ function fmt(n) {
   const a = Math.abs(Math.round(n)).toLocaleString('ko-KR');
   return n < 0 ? '△' + a : a;
 }
-/* 칸별 표시: 단위가 %인 칸은 '100%'처럼 */
+/* 칸별 표시: 단위가 %인 칸은 '100%'처럼, 글자칸은 글자 그대로 */
 function fmtF(f, n) {
+  if (f && f.type === 'text') return n ?? '';
   if (f && f.unit === '%') return (n === null || n === undefined || n === '') ? '' : n + '%';
   return fmt(n);
+}
+/* 글자칸 · 선택칸 (1구역) */
+const isTextLike = f => f.type === 'text' || f.type === 'choice';
+const choiceNo = raw => { const m = /^\s*(\d+)/.exec(String(raw ?? '')); return m ? Number(m[1]) : null; };
+const choiceWarn = f => {
+  const n = values[f.no];
+  return n == null || f.opts.some(o => o[0] === n) ? '' : `${n}번은 이 칸에 없는 번호입니다`;
+};
+/* 엑셀값과 대조할 수 있는지: 선택칸은 번호로 읽혔을 때만 ('중소기업'처럼 글자면 보여 주기만) */
+const xlComparable = f => excel[f.no] != null && !(f.type === 'choice' && typeof excel[f.no] !== 'number');
+const normT = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+function sameF(f, a, b) {
+  if (f.type === 'text') return normT(a) === normT(b);
+  return same(a, b);
 }
 function parse(s) {
   if (s === null || s === undefined) return null;
@@ -554,7 +658,7 @@ function compute() {
     Object.values(lists).some(a => a && a.length);
   const v = new Proxy(values, { get: (t, k) => (t[k] == null ? 0 : t[k]) });
   for (const f of ALL) {
-    if (f.type === 'input') values[f.no] = inputs[f.no] ?? null;
+    if (f.type === 'input' || isTextLike(f)) values[f.no] = inputs[f.no] ?? null;
     // 행 목록 칸 = 행 금액 합계
     if (f.type === 'list') {
       const a = lists[f.no];
@@ -579,9 +683,8 @@ function compute() {
 function same(a, b) { return Math.round(a ?? 0) === Math.round(b); }
 function stateOf(f) {
   if (f.link != null) return 'linked';
-  const b = excel[f.no];
-  if (b == null) return 'plain';
-  return same(values[f.no], b) ? 'match' : 'diff';
+  if (!xlComparable(f)) return 'plain';
+  return sameF(f, values[f.no], excel[f.no]) ? 'match' : 'diff';
 }
 
 /* =====================================================================
@@ -617,12 +720,18 @@ function buildTable(fields, aux) {
     if (f.type === 'calc') tr.className = 'calc';
     let sub = f.expr ? `<span class="expr">(${f.expr})</span>` : (f.note ? `<span class="expr">${f.note}</span>` : '');
     if (f.link != null) sub += `<span class="expr">← ${tabLabelOfZone(BY_NO[f.link].zone)} ${f.link}에서 연동</span>`;
-    if (f.warn) sub += `<span class="warn" data-warn="${f.no}"></span>`;
+    if (f.warn || f.type === 'choice') sub += `<span class="warn" data-warn="${f.no}"></span>`;
+    const lbl = `${aux ? '' : f.no + ' '}${f.name}`;
     tr.innerHTML = `<td class="no">${aux ? '' : f.no}</td>
       <td class="name">${f.name}${sub}</td>
-      <td class="code">${aux ? '' : f.code}</td>
-      <td class="amt">${f.type === 'input'
-        ? `<input inputmode="numeric" data-no="${f.no}" aria-label="${aux ? '' : f.no + ' '}${f.name}" placeholder="${f.unit === '%' ? '%' : '0'}">`
+      <td class="code">${aux ? '' : (f.code ?? '')}</td>
+      <td class="amt${f.type === 'text' ? ' txt' : ''}">${f.type === 'text'
+        ? `<input data-no="${f.no}" aria-label="${lbl}">`
+        : f.type === 'choice'
+        ? `<select data-no="${f.no}" aria-label="${lbl}"><option value="">선택</option>${
+            f.opts.map(o => `<option value="${o[0]}">${o[0]} ${o[1]}</option>`).join('')}</select>`
+        : f.type === 'input'
+        ? `<input inputmode="numeric" data-no="${f.no}" aria-label="${lbl}" placeholder="${f.unit === '%' ? '%' : '0'}">`
         : `<output data-no="${f.no}"></output>`}</td>
       <td class="xl" data-xl="${f.no}"></td>`;
     t.appendChild(tr);
@@ -728,11 +837,17 @@ function buildPages() {
       inp.select();
     });
     inp.addEventListener('input', () => {
-      inputs[inp.dataset.no] = parse(inp.value);
+      const f = BY_NO[inp.dataset.no];
+      inputs[inp.dataset.no] = f.type === 'text' ? (inp.value.trim() === '' ? null : inp.value) : parse(inp.value);
       save(); refresh(inp);
     });
     inp.addEventListener('blur', () => { const f = BY_NO[inp.dataset.no]; inp.value = fmtF(f, shownInput(f)); });
   });
+  // 이벤트: 선택칸 드롭다운
+  main.querySelectorAll('select[data-no]').forEach(sel => sel.addEventListener('change', () => {
+    inputs[sel.dataset.no] = sel.value === '' ? null : Number(sel.value);
+    save(); refresh();
+  }));
   // 이벤트: 행 목록 (이름·구분·금액 입력, 행 추가, 행 삭제)
   main.querySelectorAll('input[data-list]').forEach(inp => {
     const id = inp.dataset.list, i = +inp.dataset.i, k = inp.dataset.k;
@@ -779,10 +894,22 @@ function renderValues(skipEl) {
     if (inp !== skipEl && document.activeElement !== inp) inp.value = fmtF(f, shownInput(f));
     inp.className = 's-' + stateOf(f);
   });
+  // 선택칸: 고른 번호를 드롭다운에 (엑셀에서 목록에 없는 번호가 오면 그 번호를 임시 항목으로 보여 줌)
+  document.querySelectorAll('select[data-no]').forEach(sel => {
+    const f = BY_NO[sel.dataset.no], n = values[f.no];
+    sel.querySelectorAll('option[data-extra]').forEach(o => o.remove());
+    if (n != null && !f.opts.some(o => o[0] === n)) {
+      const o = document.createElement('option');
+      o.value = n; o.textContent = `${n} (없는 번호)`; o.dataset.extra = '1';
+      sel.appendChild(o);
+    }
+    sel.value = n == null ? '' : String(n);
+    sel.className = 's-' + stateOf(f);
+  });
   document.querySelectorAll('[data-warn]').forEach(s => {
     const f = BY_NO[s.dataset.warn];
     const v = new Proxy(values, { get: (t, k) => (t[k] == null ? 0 : t[k]) });
-    s.textContent = values[f.no] == null ? '' : f.warn(v);
+    s.textContent = values[f.no] == null ? '' : (f.type === 'choice' ? choiceWarn(f) : f.warn(v));
   });
   document.querySelectorAll('input[data-list][data-k="amt"]').forEach(inp => {
     const r = (lists[inp.dataset.list] || [])[+inp.dataset.i];
@@ -796,6 +923,13 @@ function renderValues(skipEl) {
   document.querySelectorAll('[data-xl]').forEach(td => {
     const f = BY_NO[td.dataset.xl], b = excel[f.no];
     if (b == null) { td.innerHTML = ''; return; }
+    // 글자칸 · 선택칸: 엑셀 글자를 그대로 보여 주고, 다르면 '다름'
+    if (isTextLike(f)) {
+      td.innerHTML = `<span>${esc(b)}</span>` + (!xlComparable(f)
+        ? `<span class="diffnote" style="color:var(--muted)">번호가 없어 대조 안 함 · 직접 고르기</span>`
+        : (sameF(f, values[f.no], b) ? '' : `<span class="diffnote">다름</span>`));
+      return;
+    }
     // 엑셀값과 다르면 아래에 작은 빨간 글자로 차이(입력값 − 엑셀값)
     const d = (values[f.no] ?? 0) - b;
     td.innerHTML = `<span>${fmtF(f, b)}</span>` +
@@ -811,14 +945,36 @@ function renderSheet() {
   document.querySelectorAll('.sheet').forEach(sheet => {
     const k = sheet.dataset.form, F = FORMS[k];
     sheet.querySelectorAll('.v').forEach(e => e.remove());
+    sheet.querySelectorAll('.mk').forEach(e => e.remove());
     for (const f of ALL) {
-      if (f.zone.form !== k || !f.pos) continue;
-      const s = fmt(values[f.no]);   // 서식 위에는 세율도 % 없이 숫자만 (신고서 관행)
+      if (f.zone.form !== k) continue;
+      // 선택칸: 고른 번호 위에 동그라미
+      if (f.type === 'choice') {
+        const m = f.marks && f.marks[values[f.no]];
+        if (!m) continue;
+        const el = document.createElement('div');
+        el.className = 'mk';
+        el.style.left = (m[0] / F.w * 100) + '%';
+        el.style.top = (m[1] / F.h * 100) + '%';
+        el.style.width = ((m[2] || 30) / F.w * 100) + 'cqw';
+        el.style.height = (28 / F.w * 100) + 'cqw';
+        sheet.appendChild(el);
+        continue;
+      }
+      if (!f.pos) continue;
+      const s = f.type === 'text' ? normT(values[f.no]) : fmt(values[f.no]);   // 서식 위에는 세율도 % 없이 숫자만 (신고서 관행)
       if (!s) continue;
       const el = document.createElement('div');
       el.className = 'v';
       el.textContent = s;
-      el.style.right = ((F.w - f.pos.x) / F.w * 100) + '%';
+      if (f.type === 'text') {
+        el.classList.add('t');
+        if (f.pos.bg) el.classList.add('bg');
+        el.style.left = (f.pos.x / F.w * 100) + '%';
+        if (f.pos.c) el.style.transform = 'translate(-50%,-50%)';
+      } else {
+        el.style.right = ((F.w - f.pos.x) / F.w * 100) + '%';
+      }
       el.style.top = (f.pos.y / F.h * 100) + '%';
       sheet.appendChild(el);
     }
@@ -829,11 +985,11 @@ function renderSheet() {
 function checkItems() {
   const items = [];
   ZONES.forEach(z => {
-    const fs = ALL.filter(f => f.zone === z && excel[f.no] != null);
-    const allOk = !!loaded[z.id] && fs.length > 0 && fs.every(f => same(values[f.no], excel[f.no]));
+    const fs = ALL.filter(f => f.zone === z && xlComparable(f));
+    const allOk = !!loaded[z.id] && fs.length > 0 && fs.every(f => sameF(f, values[f.no], excel[f.no]));
     items.push({ zone: z, key: 'xl:' + z.id, text: '엑셀 불러옴', auto: !!loaded[z.id], hint: loaded[z.id] || '' });
     items.push({ zone: z, key: 'ok:' + z.id, text: '엑셀 대조 모두 일치', auto: allOk,
-      hint: loaded[z.id] ? `${fs.filter(f => same(values[f.no], excel[f.no])).length} / ${fs.length}칸 일치` : '' });
+      hint: loaded[z.id] ? `${fs.filter(f => sameF(f, values[f.no], excel[f.no])).length} / ${fs.length}칸 일치` : '' });
   });
   return items;
 }
@@ -892,7 +1048,7 @@ function readExcel(file, zoneId) {
         // 칸 번호: '38a'처럼 글자가 붙은 1호 칸은 그대로, 나머지는 숫자로
         const key = String(rows[i][cNo] ?? '').trim();
         const no = BY_NO[key] ? key : parseInt(key, 10);
-        if (!BY_NO[no] || got[no] != null) continue;
+        if (!BY_NO[no] || isTextLike(BY_NO[no]) || got[no] != null) continue;
         const raw = rows[i][cAmt];
         const n = typeof raw === 'number' ? raw : parse(raw);
         if (n != null) got[no] = n;
@@ -912,6 +1068,15 @@ function readExcel(file, zoneId) {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[f.xl.sheet], { header: 1, raw: true, defval: null });
       const r = rows.find(r => r[lc] != null && String(r[lc]).trim() === f.xl.label);
       if (!r) continue;
+      // 글자칸은 글자 그대로, 선택칸은 앞 숫자('1.내국' → 1) · 숫자가 없으면 글자로 남겨 보여 주기만
+      if (isTextLike(f)) {
+        let s = r[vc] == null ? '' : String(r[vc]).trim();
+        // xl.part: 한 셀에 여러 칸 값을 쉼표로 적은 경우 그 순번(0부터)의 조각만 ('제조업, 전자부품' → ⑧ 제조업 · ⑨ 전자부품)
+        if (f.xl.part != null) s = (s.split(/\s*[,，]\s*/)[f.xl.part] ?? '').trim();
+        if (s === '') continue;
+        got[f.no] = f.type === 'text' ? s : (choiceNo(s) ?? s);
+        continue;
+      }
       const n = typeof r[vc] === 'number' ? r[vc] : parse(r[vc]);
       if (n != null) got[f.no] = n * (f.xl.scale || 1);
     }
@@ -938,7 +1103,10 @@ function readExcel(file, zoneId) {
     excel = { ...excel, ...got };   // 앞 구역 엑셀 값은 남겨 두고 이번 엑셀 값을 더함
     lists = { ...lists, ...gotLists };
     if (zoneId) loaded[zoneId] = file.name;
-    for (const k of keys) if (BY_NO[k].type === 'input') inputs[k] = got[k];
+    for (const k of keys) {
+      const f = BY_NO[k];
+      if (f.type === 'input' || f.type === 'text' || (f.type === 'choice' && typeof got[k] === 'number')) inputs[k] = got[k];
+    }
     save();
     if (Object.keys(gotLists).length) rebuild(); else refresh();
   };
