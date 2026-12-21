@@ -289,7 +289,8 @@
 - 미리보기에서 `_t*.xlsx`를 fetch할 때는 `{cache: 'no-store'}`를 붙임(같은 이름의 예전 파일이 캐시에서 나옴).
 - 저장소가 공개라 `베이스자료/`(덕수 엑셀·과제지시사항)도 공개됨. 배포에서는 제외(.vercelignore).
 - USB가 FAT32라 이 폴더에 git safe.directory 예외 등록이 필요:
-  `git config --global --add safe.directory 'D:/법인세 작업물/법인세 과세표준 및 세액신고서 작성기'` (드라이브 문자가 바뀌면 다시 등록)
+  `git config --global --add safe.directory 'D:/법인세 작업물/법인세 과세표준 및 세액신고서 작성기'` (드라이브 문자가 바뀌면 다시 등록. 2026-12-21 E: 드라이브로도 등록)
+- 규칙표 관리 비밀번호: 공개 저장소에는 SHA-256 값(`ADMIN_HASH`)만 있고 원문은 git 기록에도 없음(2026-12-21 확인). 다만 해시가 공개라 쉬운 비밀번호는 대입으로 맞혀질 수 있고, 확인이 브라우저 안에서만 이루어져 개발자 도구로 우회 가능. 적용한 규칙표는 그 브라우저 localStorage에만 저장되므로 배포 사이트에는 영향 없음. 바꾸려면 `ADMIN_HASH`를 빈 값으로 → '규칙표 관리'에서 새 값 생성.
 - 이 PC의 Vercel CLI는 터미널에서 `vercel.cmd`로 실행(PowerShell 실행 정책 때문에 vercel.ps1·npm.ps1은 막힘).
 - 새 PC에서 git이 PATH에 없으면 `C:\Program Files\Git\cmd\git.exe` 전체 경로로 실행(새 터미널에서는 `git`). git이 아예 없으면 `winget install Git.Git` · `winget install GitHub.cli` 후 `gh auth login --web`(gh를 Git 자격 증명 도우미로).
 - 23호 ⑦은 서식의 '20(10)/100'이 아니라 법 제25조 제4항 단서대로 10/100.
