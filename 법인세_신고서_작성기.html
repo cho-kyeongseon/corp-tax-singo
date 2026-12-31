@@ -5,33 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>법인세 신고서 작성기</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<!-- 디자인: 중소기업·세액공제 판단기와 같음. sh-big 의 원본은 홈페이지/판단기틀/작성기틀.css -->
+<style id="sh-big">
+/* 작성기 틀 — 신고서 작성기 두 개(종합소득세·법인세)에 쓰는 판단기 디자인. 원본: 홈페이지/판단기틀/작성기틀.css (고치면 적용.py)
+   작성기는 화면이 커서 판단기틀.css 전체를 넣지 않고, 색·글자·상단·왼쪽 메뉴·단추만 같은 값으로 맞춘다. A4 서식 안은 건드리지 않는다. */
+:root{--bg:light-dark(#fff,#0f1626);--ink:light-dark(#252b38,#dde2ec);--mute:light-dark(#4a5268,#a9b2cc);--sub:var(--mute);--soft:light-dark(#eff5ff,#182338);--zone:var(--soft);--line:light-dark(#c6d7f3,#334666);--co:#3a73d9;--lk:light-dark(#2a60c4,#9dc0ff);--sky:var(--lk);--ok:light-dark(#0b6b3a,#6fdca0);--acc:light-dark(#b8150f,#ff9a92);--wait:light-dark(#8a5200,#ffc56b);--trk:light-dark(#d3e3fd,#294063);
+--font:"Noto Sans KR","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif}
+body{font:400 16px/1.6 var(--font);letter-spacing:0;color:var(--ink);background:var(--bg)}
+b,strong{font-weight:700}
+:focus-visible{outline:3px solid light-dark(#0b0f1c,#fff);outline-offset:2px}
+/* 상단 */
+#sh-head{display:block;position:static;padding:0;border:0;background:var(--co);color:#fff;min-height:0}
+#sh-head .w{padding:22px max(16px,3vw) 26px;max-width:1240px;margin:auto}
+.sh-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+#sh-head h1{font-size:19px;font-weight:700;line-height:1.6;letter-spacing:0;margin:0;color:#fff}.sh-top>div{display:flex;flex-wrap:wrap;gap:8px}
+#sh-head button,#sh-head select{font:inherit;font-size:15px;letter-spacing:0;min-height:44px;width:auto;padding:0 16px;border:1px solid #ffffff80;border-radius:4px;background:transparent;color:#fff;cursor:pointer}
+#sh-head select{padding:6px 10px}#sh-head option{color:#000;background:#fff}#sh-head :focus-visible{outline-color:#fff}
+#sh-head button.k{background:#fff;color:#2557b3;border-color:#fff;font-weight:700}
+#sh-hm{margin:10px 0 0}#sh-hm:empty{display:none}#sh-head #sh-hm button{margin-left:8px}
+#sh-vd{font-size:clamp(32px,6vw,52px);line-height:1.1;font-weight:700;margin:22px 0 0}#sh-vs{max-width:68ch;margin:10px 0 0;min-height:3.2em}
+#sh-gates{position:sticky;top:0;z-index:5;background:var(--co);color:#fff;border-top:1px solid #ffffff40}
+#sh-gates ol{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:0;padding:0;list-style:none}
+#sh-gates li{padding:10px max(8px,1.4vw);border-right:1px solid #ffffff40;font-size:14px;min-width:0}#sh-gates li:last-child{border:0}#sh-gates b{display:block;font-size:17px;line-height:1.3;font-variant-numeric:tabular-nums}
+/* 왼쪽 메뉴 */
+.sh-side{background:var(--zone);border-right:1px solid var(--line);padding:0}
+.sh-side .cap{margin:0;padding:16px 16px 8px;border:0;border-bottom:1px solid var(--line);font-size:14px;font-weight:700;color:var(--mute);letter-spacing:0}
+.sh-side button{display:block;width:100%;min-height:0;padding:12px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:700;line-height:1.4;text-align:left;letter-spacing:0;box-shadow:none;cursor:pointer}
+.sh-side button b{display:block}.sh-side button small,.sh-side button .st{display:block;margin:2px 0 0;font-size:14px;font-weight:400;color:var(--mute);white-space:normal;opacity:1}
+.sh-side button:hover:not(:disabled){background:var(--trk)}
+.sh-side button.on,.sh-side button.on:hover,.sh-side button.active,.sh-side button.active:hover:not(:disabled){background:var(--co);color:#fff;box-shadow:none}.sh-side button.on small,.sh-side button.active .st{color:#fff;opacity:1}
+.sh-side button:disabled{opacity:.6;cursor:default}
+.lawd{padding:16px;font-size:14px;line-height:1.5;color:var(--mute)}.lawd b{color:var(--ink)}
+/* 결과 보관 줄 · 목록 */
+.keepbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--zone);border-radius:4px;padding:12px 18px;margin-bottom:22px}.keepbar p{margin:0;font-size:14px;color:var(--mute)}.keepbar div{display:flex;flex-wrap:wrap;gap:8px}
+.k-btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}.k-btn.p{background:var(--co);border-color:var(--co);color:#fff}
+.k-list{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 18px}.k-list th{font-size:14px;font-weight:500;color:var(--mute)}.k-list td,.k-list th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}.k-list .act{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:860px){#sh-gates ol{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}#sh-gates li{padding:6px 8px;font-size:13px}#sh-gates b{font-size:15px}}
+@media(max-width:860px){.layout>div,#main,.view,.vals{min-width:0}.view,#main{overflow-x:auto}}
+@media print{#sh-head,#sh-gates,.keepbar{display:none!important}}
+</style>
 <style>
-/* 디자인: D:\홈페이지\모노톤.md (SUNNY 모노톤) — 10-1 가시성 보완 방식
-   흑백이 기본, 색은 두 가지뿐: 짙은 빨강 --acc(다름 · 실패 · 판단 보류 = 놓치면 안 되는 것)
-   · 하늘색 --sky('여기를 보라': 엑셀과 일치한 값 · 서식에 적는 값 · 선택 표시 · 포커스 · 링크) */
-:root{
-  color-scheme:light dark;
-  --bg:   light-dark(#ffffff,#0b0b0b);
-  --ink:  light-dark(#000000,#f2f2f2);
-  --mute: light-dark(#555555,#ababab);
-  --line: light-dark(#e3e3e3,#262626);
-  --soft: light-dark(#f5f5f5,#151515);
-  --acc:  light-dark(#a4161a,#e0565a);
-  --sky:  light-dark(#1f8fd8,#5ec0f5);
-  --font:"Pretendard","Helvetica Neue",Helvetica,Arial,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
-  /* 작성기 안에서 쓰던 이름 → 모노톤 값 */
-  --panel:var(--bg); --muted:var(--mute); --calc:var(--soft);
-  --accent:var(--ink); --on-accent:var(--bg); --accent-soft:var(--soft);
-  --ok:var(--ink); --bad:var(--acc); --mark:var(--sky);
-  /* 값 색: 엑셀 일치 하늘색 · 불일치 빨강 · 이전 페이지 연동 회색 · 대조 없음 검정 */
-  --v-match:var(--sky); --v-diff:var(--acc); --v-linked:var(--mute); --v-plain:var(--ink);
-}
+/* 색·상단·메뉴·단추는 위 sh-big(판단기 디자인), 여기는 이 작성기 화면만 */
+:root{color-scheme:light dark;
+  /* 작성기 안에서 쓰던 이름 → 판단기 색 */
+  --panel:var(--bg); --muted:var(--mute); --calc:var(--soft); --accent:var(--lk); --on-accent:var(--bg); --accent-soft:var(--soft); --bad:var(--acc); --mark:var(--sky);
+  /* 값 색: 엑셀 일치 파랑 · 불일치 빨강 · 이전 페이지 연동 회색 · 대조 없음 기본 글자색 */
+  --v-match:var(--sky); --v-diff:var(--acc); --v-linked:var(--mute); --v-plain:var(--ink)}
 :root[data-theme="light"]{color-scheme:light}
 :root[data-theme="dark"]{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font:400 15px/1.6 var(--font);letter-spacing:.01em;word-break:keep-all;-webkit-font-smoothing:antialiased}
+  font:400 15px/1.6 var(--font);word-break:keep-all;-webkit-font-smoothing:antialiased}
 header{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 16px;
   display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;position:sticky;top:0;z-index:5}
 header h1{font-size:17px;margin:0 auto 0 0;cursor:pointer}
@@ -257,27 +282,25 @@ dialog.adm input,dialog.adm textarea{font:inherit;padding:6px 8px;border:1px sol
 .adm-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
 /* ── 모노톤.md 부품 (위 기본 모양을 덮어씀) ── */
 /* 1. 직각 · 그림자 없음 (서식 위 선택 동그라미만 예외) */
-*,*::before,*::after{border-radius:0!important;box-shadow:none}
+*,*::before,*::after{box-shadow:none}
 .sheet .mk{border-radius:50%!important}
 .sheet,.form-h img,.card .thumb img{color-scheme:light}   /* 서식 그림은 늘 흰 종이: 값 색도 밝은 화면 값으로 */
 .sheet{outline:1px solid var(--line)}
 /* 맨 위 띠 · 머리 */
-.strip{flex:0 0 calc(100% + 32px);margin:-12px -16px 4px;background:#000;color:#fff;text-align:center;
-  font-size:13px;font-weight:600;letter-spacing:.24em;padding:8px 16px}
 header{border-bottom:1px solid var(--line);background:var(--bg)}
-header h1{font-size:17px;font-weight:500;letter-spacing:.04em}
+header h1{font-size:17px;font-weight:500;}
 #status{font-size:14px;color:var(--mute);line-height:1.6}
 /* 버튼: 보조 = 연한 선 → 마우스 올리면 검은 선, 주 = 검정 바탕 흰 글자 */
-.btn{min-height:40px;padding:8px 14px;font-size:14px;letter-spacing:.06em;border:1px solid var(--line);background:var(--bg);color:var(--ink);transition:border-color .2s,background .2s}
+.btn{min-height:40px;padding:8px 14px;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);transition:border-color .2s,background .2s}
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:500}
 .btn:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* 왼쪽 탭: 칸 나눔, 선택 = 흑백 반전 + 왼쪽 하늘색 띠 4px */
 aside#side{background:var(--bg);border-right:1px solid var(--line);padding:0}
-aside .cap{font-size:14px;font-weight:400;color:var(--mute);letter-spacing:.08em;margin:0;padding:18px 16px 8px;border-top:1px solid var(--ink)}
+aside .cap{font-size:14px;font-weight:400;color:var(--mute);margin:0;padding:18px 16px 8px;border-top:1px solid var(--ink)}
 aside .cap:first-child{border-top:0}
-aside button{padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px;font-weight:500;letter-spacing:.02em;transition:background .2s}
-aside button small{font-size:14px;font-weight:400;color:var(--mute);letter-spacing:.01em}
+aside button{padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px;font-weight:500;transition:background .2s}
+aside button small{font-size:14px;font-weight:400;color:var(--mute);}
 aside button:hover{background:var(--soft)}
 aside button.on{background:var(--ink);color:var(--bg);font-weight:500;box-shadow:inset 4px 0 0 var(--sky)}
 aside button.on small{color:var(--bg);opacity:.8}
@@ -288,23 +311,23 @@ aside .pill{font-size:13px}
 .crumb,.note,.legend,.prog,.loaded,.form-h p,.home-p,.card .s,.page-head h2 small,.work-title,.sheet-wrap h3,
 td.name .expr,td.xl,ul.check small,ul.verify li small,.txc-m,.txc details,.txc-j small,.txc-amt small,
 table.form.grid .gx,table.form.grid td.no small,.chip,.cprog,.jump label{font-size:14px}
-.form-h h2{font-size:clamp(20px,2vw,24px);font-weight:400;letter-spacing:.08em}
-.home-h{font-size:clamp(26px,3vw,32px);font-weight:300;letter-spacing:.2em;line-height:1.3;margin-bottom:6px}
+.form-h h2{font-size:clamp(20px,2vw,24px);font-weight:400;}
+.home-h{font-size:clamp(26px,3vw,32px);font-weight:300;line-height:1.3;margin-bottom:6px}
 .legend b{font-weight:500}
 /* 서식 안 탭: 칸 나눔, 선택 = 흑백 반전 + 아래 하늘색 띠 4px */
 nav.tabs{gap:0}
-nav.tabs button{min-height:40px;font-size:14px;letter-spacing:.06em;border:1px solid var(--line);background:var(--bg);color:var(--ink);transition:border-color .2s}
+nav.tabs button{min-height:40px;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);transition:border-color .2s}
 nav.tabs button+button{border-left:0}
 nav.tabs button:hover{border-color:var(--ink)}
 nav.tabs button.on{background:var(--ink);color:var(--bg);font-weight:500;border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--sky)}
 /* 구획: 밝은 회색 바탕 + 위 검은 선, 안의 표 · 카드는 흰 바탕 */
 .view{background:var(--soft);border:0;border-top:1px solid var(--ink);padding:28px clamp(16px,2.5vw,32px) 32px}
 .view.bare{background:transparent;border:0;padding:0}
-.page-head h2{font-size:clamp(20px,2.2vw,24px);font-weight:400;letter-spacing:.12em;line-height:1.3;border-left:4px solid var(--sky);padding-left:12px}
+.page-head h2{font-size:clamp(20px,2.2vw,24px);font-weight:400;line-height:1.3;border-left:4px solid var(--sky);padding-left:12px}
 /* 홈 카드: 연한 선 → 마우스 올리면 검은 선 */
 .card{border:1px solid var(--line);background:var(--bg);transition:border-color .2s,background .2s}
 .card:hover{border-color:var(--ink)}
-.card .t{font-size:clamp(17px,1.5vw,20px);font-weight:500;letter-spacing:.02em}
+.card .t{font-size:clamp(17px,1.5vw,20px);font-weight:500;}
 .card .go{font-weight:500}
 .card .thumb{background:var(--soft)}
 .card .thumb img{outline:1px solid var(--line)}
@@ -322,7 +345,7 @@ nav.tabs button.on{background:var(--ink);color:var(--bg);font-weight:500;border-
 .fst.done{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 /* 표: 흰 바탕 + 연한 선, 머리줄 회색 14px 아래 검은 선, 금액은 tabular-nums 오른쪽 */
 table.form{background:var(--bg)}
-table.form th{background:var(--bg);font-size:14px;font-weight:400;color:var(--mute);letter-spacing:.04em;border:1px solid var(--line);border-bottom:1px solid var(--ink);padding:8px}
+table.form th{background:var(--bg);font-size:14px;font-weight:400;color:var(--mute);border:1px solid var(--line);border-bottom:1px solid var(--ink);padding:8px}
 table.form td{border:1px solid var(--line)}
 td.no{font-weight:500}
 td.amt input,tr.calc td.amt output,table.form.grid td.amt output,td.amt select{font-weight:500}
@@ -341,7 +364,7 @@ ul.check li.item,ul.verify li{padding:10px 4px}
 /* 검증: 한 줄에 [✓ | 판단 기준 | 판단 내용] 두 칸 표 (좁은 화면에서는 기준 아래 내용) */
 ul.verify{max-width:1100px}
 ul.verify li.vhd,ul.verify li.vr{display:grid;grid-template-columns:22px minmax(200px,38%) 1fr;gap:14px;align-items:baseline;padding:7px 4px}
-ul.verify li.vhd{font-size:13px;color:var(--mute);letter-spacing:.04em;border-bottom:1px solid var(--ink);padding-top:4px}
+ul.verify li.vhd{font-size:13px;color:var(--mute);border-bottom:1px solid var(--ink);padding-top:4px}
 ul.verify li.vr .vk{font-weight:500}
 ul.verify li.vr .vn{font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}
 ul.verify li.vr.no .vn{color:var(--ink)}
@@ -349,7 +372,7 @@ ul.verify li.vfold{padding:8px 4px;border-bottom:1px solid var(--line)}
 ul.verify li.vfold .link{color:var(--mute);font-size:13.5px}
 @media (max-width:640px){ul.verify li.vhd{display:none} ul.verify li.vr{grid-template-columns:22px 1fr;gap:4px 10px} ul.verify li.vr .vn{grid-column:2}}
 /* 세금공과금명세서: 칩 · 판단 카드 · 반영 칸 */
-.chip-btn{min-height:34px;font-size:14px;letter-spacing:.04em;color:var(--ink);background:var(--bg);transition:border-color .2s}
+.chip-btn{min-height:34px;font-size:14px;color:var(--ink);background:var(--bg);transition:border-color .2s}
 .chip-btn:hover{border-color:var(--ink)}
 .chip-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
 .txc{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--line);padding:14px 18px}
@@ -360,14 +383,14 @@ ul.verify li.vfold .link{color:var(--mute);font-size:13.5px}
 .badge{font-weight:500;font-size:14px}
 .badge.adj{color:var(--sky);border-color:var(--sky)} .badge.okk{color:var(--mute);border-color:var(--line)} .badge.pend{color:var(--acc);border-color:var(--acc)}
 .txc-h b{font-size:16px;font-weight:500}
-.txc-amt{font-size:17px;font-weight:500;letter-spacing:-.01em}
+.txc-amt{font-size:17px;font-weight:500;}
 .txc-no{font-size:13px}
 .txc-why{font-size:15px;line-height:1.6}
 .txc-c select,dialog.adm input,dialog.adm textarea{background:var(--bg);border:1px solid var(--line);border-bottom:1px solid var(--ink);padding:6px 8px;min-height:36px}
 .txc-c select:focus,dialog.adm input:focus,dialog.adm textarea:focus{outline:none;border-color:var(--sky);border-bottom:2px solid var(--sky)}
 .sheettop{background:var(--soft);border:0;border-top:1px solid var(--ink);padding:16px 18px}
 /* 판단 카드 확인 버튼 */
-.okbtn{font:inherit;font-size:15px;font-weight:600;letter-spacing:.06em;min-width:132px;min-height:42px;padding:8px 18px;cursor:pointer;
+.okbtn{font:inherit;font-size:15px;font-weight:600;min-width:132px;min-height:42px;padding:8px 18px;cursor:pointer;
   background:var(--bg);color:var(--ink);border:2px solid var(--ink);transition:background .15s,color .15s,border-color .15s}
 .okbtn:hover{border-color:var(--sky);color:var(--sky)}
 /* 인건비 판단 집계: 왼쪽 표 · 오른쪽 반영 버튼 — 위 판단 카드의 확인 버튼 칸(오른쪽 210~250px)과 같은 자리 */
@@ -432,14 +455,14 @@ ul.verify li.vfold .link{color:var(--mute);font-size:13.5px}
 .ij-sub input.li{background:var(--bg);border:1px solid var(--line);border-bottom:1px solid var(--ink);padding:5px 8px}
 #v-z19 .txc-c input.li{background:var(--bg);border:1px solid var(--line);border-bottom:1px solid var(--ink);padding:5px 8px;text-align:right}
 dialog.adm{border:1px solid var(--ink);background:var(--bg)}
-dialog.adm h3{font-weight:500;font-size:18px;letter-spacing:.04em}
+dialog.adm h3{font-weight:500;font-size:18px;}
 dialog.adm h4{font-weight:500}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:760px){
   aside#side{padding:0;border-bottom:1px solid var(--ink)}
   aside button{border-bottom:0;border-right:1px solid var(--line)}
   aside button.on{box-shadow:inset 0 -4px 0 var(--sky)}
-  .strip{letter-spacing:.14em}
+  .strip{}
 }
 @media (max-width:640px){
   .code{display:none} td.no,th.no{width:40px;padding:4px}
@@ -454,27 +477,63 @@ dialog.adm h4{font-weight:500}
   .sheet .mk{border-color:#000}
   @page{size:A4;margin:0}
 }
+
+/* ── 판단기 디자인으로 덮어쓰기 ── */
+html body{
+h1,h2,h3,h4,.card .t,.txc-h b,.txc-amt,.work-title,ul.check li.grp{font-weight:700}
+.layout{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 232px)}
+aside#side{display:block;position:static;width:auto;height:auto;min-height:0;overflow:visible;background:var(--zone);border-right:1px solid var(--line);padding:0}
+aside .cap{padding:16px 16px 8px;border:0;border-bottom:1px solid var(--line);font-weight:700}
+aside .side-bottom{margin:0;padding:0;border:0}aside .pill{border-radius:4px;font-size:14px;display:inline;padding:0 6px}
+.content{padding:0}.inner{padding:26px clamp(20px,3vw,44px) 40px}
+.btn,.okbtn{font-size:16px;font-weight:400;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}.btn:hover,.okbtn:hover{border-color:var(--co);color:var(--ink)}
+.btn.primary,.okbtn.on,.okbtn.on:hover{background:var(--co);border-color:var(--co);color:#fff}
+.form-h{margin-bottom:16px}.form-h h2,.page-head h2,.home-h{font-size:22px;font-weight:700;border:0;padding:0;line-height:1.3}.page-head h2 small{font-weight:400}
+nav.tabs{gap:0;flex-wrap:wrap;margin-bottom:22px;border-radius:4px;background:var(--zone);overflow:hidden}
+nav.tabs button{min-height:44px;font-size:15px;font-weight:700;border:0;border-right:1px solid var(--line);background:none;color:var(--ink);border-radius:0}nav.tabs button:hover{background:var(--trk)}nav.tabs button.on{background:var(--co);color:#fff;box-shadow:none}
+.view{background:none;border:0;padding:0}
+.sheet .v{letter-spacing:.15px;font-weight:600} /* 서식 위 글자는 예전 좌표 그대로 */
+.cards{max-width:none;margin-top:14px}.card{border-radius:4px}.card:hover{border-color:var(--co)}.card.st-doing,.card.st-done{border-top:1px solid var(--line)}.card .cst,.fst{font-size:14px;font-weight:700;border-radius:4px}.card.st-doing .cst,.fst.doing{color:var(--wait);border-color:var(--line)}.card.st-done .cst,.fst.done{background:var(--bg);color:var(--ok);border-color:var(--line)}
+table.form th{background:none;border:0;border-bottom:1px solid var(--line);font-weight:500;text-align:left}table.form td{border:0;border-bottom:1px solid var(--line)}
+table.form.work{border-left:0}td.no{color:var(--mute);font-weight:500}
+td.amt input,td.amt select{border:1px solid var(--line);border-radius:4px;min-height:44px;background:var(--bg);font-weight:500}td.amt input:focus,td.amt select:focus{outline:3px solid light-dark(#0b0f1c,#fff);outline-offset:2px;background:var(--bg)}
+tr.calc td{background:var(--zone)}tr.calc td.name{font-weight:700}tr.calc td .expr{font-weight:400}tr.calc td.amt output,table.form.grid td.amt output{font-weight:700}table.form.grid td.amt.cc{background:none}
+.li-row input.li,input.li{border:1px solid var(--line);border-radius:4px;background:var(--bg);min-height:38px}.del{min-width:38px;min-height:38px;border-radius:4px}
+.txc-c select,dialog.adm input,dialog.adm textarea,.ij-pick select,.dp-ind select,#v-z19 .txc-c input.li{border:1px solid var(--line);border-radius:4px;min-height:44px;background:var(--bg)}
+.txc,.txc.adj,.txc.okk,.txc.pend{background:var(--zone);border:0;border-radius:4px;padding:16px 18px}.txc.done{box-shadow:none}.txc-no{border-radius:4px;background:var(--bg)}
+.fst,td>a.lnk{white-space:nowrap}.badge{font-weight:700;border-radius:4px;background:var(--bg)}.badge.adj{color:var(--no,var(--acc));border-color:var(--line)}.badge.okk{color:var(--ok);border-color:var(--line)}.badge.pend{color:var(--wait);border-color:var(--line)}
+.chip-btn{border-radius:4px;font-size:15px;min-height:44px;padding:0 14px}.chip-btn.on{background:var(--co);border-color:var(--co);color:#fff;font-weight:700}
+.sheettop,.ig-sumrow,.ij-pick,.ij-sub{background:var(--zone);border:0;border-radius:4px;box-shadow:none}.ij-pick>span{font-weight:700}
+.prog-bar{height:8px;border-radius:0;background:var(--trk)}.prog-bar i{background:var(--co)}
+.link,a.lnk,.crumb a{border:0;text-decoration:underline;font-size:14px;color:var(--lk);font-weight:400}
+.ok{color:var(--ok);font-weight:700}.bad{font-weight:700}ul.verify li.vhd{border-bottom-color:var(--line)}ul.verify li.vr .vk{font-weight:700}
+ul.check input{width:22px;height:22px;accent-color:var(--co);flex:none}ul.check li.item{font-size:15px}
+dialog.adm{border:0;border-radius:4px}dialog.adm h3{font-size:22px;font-weight:700}
+@media(max-width:860px){.layout{grid-template-columns:150px minmax(0,1fr)}}
+@media(max-width:640px){.layout{display:block}aside#side{display:grid;grid-template-columns:1fr 1fr;border:0}aside .cap,aside .side-bottom{grid-column:1/-1;display:block}aside button{white-space:normal;border-right:0;border-bottom:1px solid var(--line)}.inner{padding-inline:16px}}
+}
+@media print{html body .layout{display:block;min-height:0}html body .inner{padding:0}aside#side{display:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <div class="strip">TAX &amp; ACCOUNTING TOOLKIT · SUNNY</div>
-  <h1 id="goHome" title="홈으로">법인세 과세표준 및 세액신고서 작성기</h1>
-  <button class="btn" id="btnExport" title="지금 넣은 값을 파일 하나로 저장 (USB에 넣어 다른 컴퓨터에서 가져오기)">내보내기</button>
-  <button class="btn" id="btnImport" title="내보내기로 만든 파일을 골라 그 상태로 되돌리기">가져오기</button>
-  <button class="btn" id="btnReset">처음으로</button>
-  <button class="btn" id="btnPrint">서식 인쇄</button>
-  <div id="status">값은 직접 입력하거나 각 페이지의 '엑셀 불러오기'로 채웁니다. 음수는 - 또는 △로 입력합니다.
-    넣은 값과 보던 화면은 이 브라우저에 자동 저장되고, '처음으로'를 누르기 전까지 그대로 남습니다.
-    다른 컴퓨터에서 이어 쓰려면 '내보내기'로 파일을 만들어 그 컴퓨터에서 '가져오기' 하세요.</div>
-</header>
+<header id="sh-head"><div class="w">
+  <div class="sh-top"><h1 id="goHome" title="홈으로">법인세 신고서 작성기</h1><div>
+    <select id="sh-pre" aria-label="예시 불러오기"><option value="">예시 불러오기</option></select>
+    <button type="button" id="btnKeep" class="k">목록에 저장</button><button type="button" id="btnReset">새로 작성</button><button type="button" id="btnImport" title="‘입력 파일 저장’으로 만든 파일을 골라 그 상태로 되돌리기">파일 열기</button>
+  </div></div>
+  <p id="sh-hm" role="status"></p><p id="sh-vd" aria-live="polite"></p><p id="sh-vs"></p>
+</div></header>
 
 <div class="layout">
-  <aside id="side"></aside>
+  <aside id="side" class="sh-side" aria-label="메뉴"></aside>
   <div class="content">
+    <div id="sh-gates"><ol></ol></div>
+    <div class="inner">
+    <div class="keepbar"><p>넣은 값은 이 브라우저에 자동 저장됩니다. 다른 컴퓨터로 옮길 때는 입력 파일을 쓰세요.</p><div><button type="button" class="k-btn p" id="btnExport">입력 파일 저장</button><button type="button" class="k-btn" id="btnPrint">서식 인쇄</button></div></div>
     <div id="ctxhead"></div>
     <nav class="tabs" id="tabs"></nav>
     <main id="pages"></main>
+    </div>
   </div>
 </div>
 <input type="file" id="fileXlsx" accept=".xlsx,.xls" hidden>
@@ -4199,7 +4258,7 @@ function sjRender() {
         ${V.people.map(n => { const rs = V.rows.filter(o => o.who === n), role = (rs.find(o => o.role) || {}).role || '';
           return `<tr><td>${esc(n)}</td><td>${esc(role)}</td><td><input class="li" data-sjrrn="${esc(n)}" value="${esc((sj.people[n] || {}).rrn || '')}" placeholder="000000-0000000" style="width:170px"></td>
             <td class="xl" style="color:var(--ink)">${fmt(rs.reduce((s, o) => s + o.amt, 0))}</td></tr>`; }).join('')}</table>
-      <p class="note">주민등록번호는 이 브라우저에만 저장됩니다(내보내기 파일에는 들어감). 실습에서는 가상 번호를 씁니다.</p>`;
+      <p class="note">주민등록번호는 이 브라우저에만 저장됩니다(입력 파일에는 들어감). 실습에서는 가상 번호를 씁니다.</p>`;
     q('[data-sjrows]').innerHTML = !V.rows.length ? '' : `
       <table class="form" style="max-width:1100px"><tr><th>줄</th><th>① 구분</th><th>② 연도</th><th>③ 금액</th><th>④ 원천징수할 세액</th><th>⑤ 원천징수일</th><th>⑥ 신고</th><th>⑦ 성명</th><th>⑨ 비고</th><th></th></tr>
         ${V.rows.map((o, i) => { const st = sj.row[o.k] || {}, done = o.wh === 'done';
@@ -5252,7 +5311,7 @@ function save() {
   catch (e) { setStatus('브라우저에 저장하지 못했습니다. 이 브라우저의 저장 공간 설정을 확인해 주세요.'); }
 }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-/* 판단 카드의 확인 버튼: 누르면 하늘색 '✓ 확인함', 다시 누르면 취소 (data-<attr>=키) */
+/* 판단 카드의 확인 버튼: 누르면 파란색 '✓ 확인함', 다시 누르면 취소 (data-<attr>=키) */
 function okBtn(attr, key, ok) {
   return `<button type="button" class="okbtn${ok ? ' on' : ''}" data-${attr}="${esc(key)}" aria-pressed="${ok ? 'true' : 'false'}" title="${ok ? '다시 누르면 확인 취소' : '판단을 읽었으면 누르세요'}">${ok ? '✓ 확인함' : '확인'}</button>`;
 }
@@ -5352,6 +5411,7 @@ const tabLabelOfZone = z => `${zonesOf(z.form).indexOf(z) + 1}. ${zoneTab(z)}`;
 const formFull = k => { const m = /^(.+?)호(\(.+\))?$/.exec(FORMS[k].short); return m ? `별지 제${m[1]}호서식${m[2] || ''}` : `별지 제${FORMS[k].short}서식`; };
 const TABS = [
   { id: 'v-home', ctx: 'home', label: '홈' },
+  { id: 'v-list', ctx: 'list', label: '저장한 신고서 목록' },
   { id: 'v-all-prep', ctx: 'all', label: '전체 자료 준비' },
   { id: 'v-all-sheet', ctx: 'all', label: '전체 신고서 작성' },
   ...READY.flatMap(k => [
@@ -5365,20 +5425,21 @@ const lastInCtx = {};   // 서식마다 마지막으로 본 탭 (왼쪽 탭으�
 
 function buildTabs() {
   const side = document.getElementById('side');
-  side.innerHTML = `<button data-ctx="home"><b>홈</b><small>서식 한눈에 보기</small></button>
+  side.innerHTML = `<div class="cap">메뉴</div><button data-ctx="home"><b>홈</b><small>서식 한눈에 보기</small></button>
     <button data-ctx="all"><b>전체 서식</b><small>모든 서식 한곳에서 · 전체 인쇄</small></button>
     <div class="cap">서식</div>` +
     FORM_KEYS.map(k => formReady(k)
       ? `<button data-ctx="${k}"><b>${formFull(k)}</b><small>${FORMS[k].name}</small></button>`
       : `<button class="soon" disabled><b>${formFull(k)}<span class="pill">추가 예정</span></b><small>서식 그림을 넣으면 열림</small></button>`).join('') +
     // 맨 아래: 관리자만 여는 규칙표 관리 (현시점 법령으로 판단 규칙을 다시 확인)
-    `<div class="side-bottom"><div class="cap">관리</div><button id="btnAdmin"><b>규칙표 관리</b><small>관리자 · 판단 규칙을 현시점으로</small></button></div>`;
+    `<div class="side-bottom"><div class="cap">모아 보기</div><button data-ctx="list"><b>저장한 신고서 목록</b><small id="s-list"></small></button><div class="cap">관리</div><button id="btnAdmin"><b>규칙표 관리</b><small>관리자 · 판단 규칙을 현시점으로</small></button>
+     <p class="lawd"><b>법령 확인 기준일</b><br>${esc(String(TX_RULES_BUILTIN.asOf || '').replace(/(\d+)-0?(\d+)-0?(\d+)/, '$1. $2. $3.'))}</p></div>`;
   side.querySelectorAll('[data-ctx]').forEach(b => b.onclick = () => goCtx(b.dataset.ctx));
   document.getElementById('btnAdmin').onclick = openAdmin;
   document.getElementById('goHome').onclick = () => goCtx('home');
 }
 function goCtx(c) {
-  const first = c === 'home' ? 'v-home' : (c === 'all' ? 'v-all-prep' : `v-${c}-prep`);
+  const first = c === 'home' ? 'v-home' : c === 'list' ? 'v-list' : (c === 'all' ? 'v-all-prep' : `v-${c}-prep`);
   showTab(lastInCtx[c] || first);
 }
 function showTab(id, keepScroll) {
@@ -5393,7 +5454,10 @@ function showTab(id, keepScroll) {
   document.querySelectorAll('#side [data-ctx]').forEach(b => b.classList.toggle('on', b.dataset.ctx === c));
   // 위쪽: 경로 · 서식 제목 · 서식 안 탭 (홈에서는 없음)
   const head = document.getElementById('ctxhead'), nav = document.getElementById('tabs');
-  if (c === 'home') { head.innerHTML = ''; nav.innerHTML = ''; }
+  document.querySelector('.keepbar').hidden = c === 'list';
+  if (c === 'list') renderList();
+  renderHead();
+  if (c === 'home' || c === 'list') { head.innerHTML = ''; nav.innerHTML = ''; }
   else {
     const title = c === 'all' ? '전체 서식' : formFull(c);
     head.innerHTML = `<div class="crumb"><a data-home>홈</a> › ${title}</div>
@@ -5413,7 +5477,7 @@ const imgSrc = k => { const s = FORMS[k].imgId && document.getElementById(FORMS[
 function fillThumbs(root) { root.querySelectorAll('img[data-thumb]').forEach(i => { if (!i.src) i.src = imgSrc(i.dataset.thumb); }); }
 /* 서식별 인쇄: 서식 안이면 그 서식 신고서, 아니면 전체 신고서 */
 function printCtx(c) {
-  showTab(c && c !== 'home' && c !== 'all' ? `v-${c}-sheet` : 'v-all-sheet');
+  showTab(c && c !== 'home' && c !== 'all' && c !== 'list' ? `v-${c}-sheet` : 'v-all-sheet');
   setTimeout(() => window.print(), 50);
 }
 
@@ -5513,6 +5577,7 @@ function buildPages() {
     <p class="note">작성 순서: 3호를 먼저 채우면 1호 금액표(㊲~㊹)가 3호 값을 이어받습니다. 값은 어느 서식에서 넣어도 한곳에 저장됩니다.</p>`, true);
 
   // 전체 서식: 전체 자료 준비(서식별 진행 표) · 전체 신고서 작성(모든 서식, 인쇄는 맨 위 '서식 인쇄'로 전부)
+  addView('v-list', '');
   addView('v-all-prep', `<div class="page-head"><h2>전체 자료 준비 <small>서식별 체크리스트를 한 번에</small></h2></div>
     <div id="allprog"></div>`);
   // 제목 옆 서식 이름(1호 · 3호 · 15호)을 누르면 그 서식 위치로
@@ -5548,11 +5613,11 @@ function addZoneView(main, z) {
         <span class="loaded" data-loaded="${z.id}"></span>
         <button class="btn${z.custom ? '' : ' primary'}" data-xlsx="${z.id}">${z.xlLabel || '엑셀 불러오기'}</button>
       </div>
-      <p class="legend">흰 칸은 입력, 회색 칸은 계산 ·
-        <span><b class="s-match">하늘색</b> 엑셀과 일치</span>
+      <p class="legend">흰 칸은 입력, 연한 파랑 줄은 계산 ·
+        <span><b class="s-match">파랑</b> 엑셀과 일치</span>
         <span><b class="s-diff">빨강</b> 엑셀과 다름</span>
-        <span><b class="s-linked">짙은 회색</b> 이전 페이지에서 연동</span>
-        <span><b class="s-plain">검정</b> 대조할 엑셀 없음</span></p>`;
+        <span><b class="s-linked">회색</b> 이전 페이지에서 연동</span>
+        <span><b class="s-plain">기본색</b> 대조할 엑셀 없음</span></p>`;
     // 검증이 있는 구역: 맨 위에 검증 결과
     if (z.verify) sec.insertAdjacentHTML('beforeend', `<h3 class="work-title">검증</h3><ul class="verify" data-verify="${z.id}"></ul>`);
     if (z.custom) z.custom.build(sec);   // 구역이 직접 그리는 화면(세무조정 판단 카드)
@@ -5901,6 +5966,7 @@ function refresh(skipEl) {
       if (sec) sec.insertAdjacentHTML('afterbegin', `<p class="note bad render-err">이 화면을 그리다 오류가 났습니다: ${esc(e.message)} — 새로고침해도 같으면 알려 주세요.</p>`);
     }
   });
+  renderHead();
 }
 
 /* =====================================================================
@@ -6009,7 +6075,7 @@ function readExcel(file, zoneId) {
   };
   fr.readAsArrayBuffer(file);
 }
-function setStatus(s) { document.getElementById('status').textContent = s; }
+function setStatus(s) { document.getElementById('sh-hm').textContent = s; }
 /* 55호에서 엑셀(원장 · 조서)을 넣으면 먼저 1. 인건비 판단을 보여 줌 — 판단 → 15호 반영 → 2. 소득자별 집계 순서 (사용자 지시 2026-12-13) */
 let afterLoadTab = null;
 function markAfterLoad() { afterLoadTab = ctxOf(curTab) === 'f55' && curTab !== 'v-z14' ? 'v-z14' : null; }
@@ -6026,13 +6092,77 @@ document.getElementById('fileLedger').onchange = e => {
   if (e.target.files[0]) { markAfterLoad(); readLedger(e.target.files[0]); }
   e.target.value = '';
 };
-// 처음으로: 이 버튼을 누를 때만 저장된 값을 모두 지우고 처음 화면(0. 자료 준비)으로
-document.getElementById('btnReset').onclick = () => {
-  if (!confirm('처음 상태로 돌아갈까요?\n입력한 값, 불러온 엑셀 값, 체크리스트가 모두 지워집니다.')) return;
-  inputs = {}; lists = {}; excel = {}; loaded = {}; checks = {}; scrolls = {}; curTab = 'v-home'; tx = txFix(null); ij = ijFix(null); uj = ujFix(null); ig = igFix(null); sj = sjFix(null); dp = dpFix(null); jb = jbFix(null); nl = nlFix(null);
+/* ---------- 예시 · 목록에 저장 · 새로 작성 (판단기와 같은 방식) ----------
+   snap() = 지금 상태 전부, put(D) = 그 상태로 바꾸기. 예시 금액은 모두 지어낸 수이며 판단·계산 코드는 이 값을 쓰지 않는다. */
+const LIST_KEY = 'corp-tax-filer:list';
+let listId = null;
+const snap = () => structuredClone({ inputs, lists, excel, loaded, checks, tab: curTab, scrolls, tx, ij, uj, ig, sj, dp, jb, nl });
+function put(D) {
+  const obj = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
+  D = structuredClone(D);
+  inputs = obj(D.inputs); lists = obj(D.lists); excel = obj(D.excel); loaded = obj(D.loaded); checks = obj(D.checks); scrolls = obj(D.scrolls);
+  curTab = typeof D.tab === 'string' ? D.tab : 'v-home';
+  tx = txFix(D.tx); ij = ijFix(D.ij); uj = ujFix(D.uj); ig = igFix(D.ig); sj = sjFix(D.sj); dp = dpFix(D.dp); jb = jbFix(D.jb); nl = nlFix(D.nl);
   for (const c in lastInCtx) delete lastInCtx[c];
-  save(); rebuild(); showTab('v-home'); setStatus('처음 상태로 돌아갔습니다.');
+  save(); rebuild(); showTab(curTab);
+}
+const row = (name, amt, tag = '') => ({ tag, name, amt });
+const EXAMPLES = [
+  ['제조업, 세무조정 3건', { tab: 'v-f3-sheet', inputs: { 3: '㈜예시전자', 5: '김예시', 8: '제조업', 9: '전자부품', 11: '2026.1.1~2026.12.31', pl_sales: 3000000000, pl_cogs: 2100000000, pl_tax: 40000000, 126: 15000000, 128: 500000 },
+    lists: { pl_sga: [row('급여', 420000000), row('복리후생비', 50000000), row('기업업무추진비', 40000000), row('기타판관비', 90000000)], pl_nonrev: [row('이자수익', 3000000)], pl_nonexp: [row('이자비용', 23000000)],
+      adj_add: [row('법인세비용', 40000000, '손금불산입'), row('기업업무추진비 한도초과', 4000000, '손금불산입')], adj_sub: [row('전기 감가상각비 한도초과분 추인', 2000000, '손금산입')] } }],
+  ['도소매업, 결손', { tab: 'v-f3-sheet', inputs: { 3: '㈜예시유통', 5: '박예시', 8: '도소매업', 9: '생활용품', 11: '2026.1.1~2026.12.31', pl_sales: 800000000, pl_cogs: 620000000, 128: 120000 },
+    lists: { pl_sga: [row('급여', 150000000), row('지급임차료', 48000000), row('기타판관비', 30000000)], pl_nonrev: [row('이자수익', 800000)], pl_nonexp: [row('이자비용', 6000000)], adj_add: [row('세금과공과 중 과태료', 300000, '손금불산입')], adj_sub: [] } }],
+];
+function say(t, btns = []) { setStatus(t); for (const [n, f] of btns) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = f; document.getElementById('sh-hm').append(' ', b); } }
+const undoBtn = (old, oldId) => [['이전 입력 되돌리기', () => { listId = oldId; put(old); say('되돌렸습니다.'); }]];
+{
+  const pre = document.getElementById('sh-pre');
+  EXAMPLES.forEach((e, i) => pre.add(new Option(e[0], i)));
+  pre.onchange = () => { const v = pre.value; pre.value = ''; if (v === '') return; const old = snap(), oid = listId; listId = null; put(EXAMPLES[v][1]); window.scrollTo(0, 0); say('예시 데이터입니다. 금액은 지어낸 수입니다.', undoBtn(old, oid)); };
+}
+document.getElementById('btnReset').onclick = () => { const old = snap(), oid = listId; listId = null; put({}); window.scrollTo(0, 0); say('새 신고서입니다.', undoBtn(old, oid)); };
+const readList = () => { try { const a = JSON.parse(localStorage.getItem(LIST_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const writeList = a => { try { localStorage.setItem(LIST_KEY, JSON.stringify(a)); return true; } catch (e) { return false; } };
+const corpName = () => String(inputs['3'] || (tx.meta && (tx.meta.corp || tx.meta.name)) || '').trim();
+document.getElementById('btnKeep').onclick = () => {
+  const n = corpName();
+  if (!n) { say('법인명을 넣어야 목록에 저장할 수 있습니다. 1호 서식의 법인명 칸에 적어 주세요.'); return; }
+  const putRow = id => {
+    const r = { id, at: Date.now(), n, term: String(inputs['11'] || ''), base: values['112'] ?? null, tax: values['134'] ?? null, d: snap() };
+    if (!writeList([...readList().filter(x => x.id !== id), r])) { say('목록에 저장하지 못했습니다. 원장이 크면 자리가 모자랄 수 있으니 입력 파일로 저장해 주세요.'); return; }
+    listId = id; renderHead(); renderList(); say(`목록에 저장했습니다: ${n}`);
+  };
+  const L = readList(), nid = Date.now().toString(36), same = L.find(x => x.n === n);
+  if (listId && L.some(x => x.id === listId)) putRow(listId);
+  else if (!same) putRow(nid);
+  else say('같은 법인이 이미 목록에 있습니다.', [['덮어쓰기', () => putRow(same.id)], ['따로 저장', () => putRow(nid)]]);
 };
+function renderList() {
+  const box = document.getElementById('v-list'); if (!box) return;
+  const L = readList().sort((a, b) => b.at - a.at), w = v => v == null ? '' : fmt(v) + '원';
+  box.innerHTML = `<div class="page-head"><h2>저장한 신고서 목록</h2></div><p class="note" style="margin:0">이 브라우저에 저장됩니다. 브라우저 기록을 지우면 함께 사라지니 입력 파일로도 보관하세요.</p>
+    <table class="k-list"><thead><tr><th>법인명</th><th>사업연도</th><th>과세표준</th><th>차감납부할세액</th><th>저장일</th><th></th></tr></thead><tbody>${
+    L.map(r => `<tr><td><b>${esc(r.n)}</b></td><td>${esc(r.term)}</td><td>${w(r.base)}</td><td>${w(r.tax)}</td><td>${new Date(r.at).toLocaleDateString('ko-KR')}</td>
+      <td><div class="act"><button class="k-btn p" data-lo="${esc(r.id)}">열기</button><button class="k-btn" data-lx="${esc(r.id)}">삭제</button></div></td></tr>`).join('')
+      || '<tr><td colspan="6">아직 저장한 신고서가 없습니다. 위의 ‘목록에 저장’을 누르면 여기에 모입니다.</td></tr>'}</tbody></table>`;
+  box.querySelectorAll('[data-lo]').forEach(b => b.onclick = () => { const r = L.find(x => x.id === b.dataset.lo), old = snap(), oid = listId; listId = r.id; put(r.d); if (curTab === 'v-list') goCtx('home'); say(`열었습니다: ${r.n}`, undoBtn(old, oid)); });
+  box.querySelectorAll('[data-lx]').forEach(b => b.onclick = () => {
+    if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '한 번 더 눌러 삭제'; return; }
+    const r = L.find(x => x.id === b.dataset.lx); writeList(readList().filter(x => x.id !== r.id)); if (listId === r.id) listId = null; renderList(); renderHead();
+    say(`삭제했습니다: ${r.n}`, [['되돌리기', () => { writeList([...readList(), r]); renderList(); renderHead(); say('되돌렸습니다.'); }]]);
+  });
+}
+/* 상단 큰 글자와 요건 띠: 3호 서식의 계산 결과를 그대로 보여 준다 */
+function renderHead() {
+  const v = k => values[k], has = Object.keys(inputs).length || Object.keys(lists).some(k => (lists[k] || []).length) || Object.keys(excel).length, n = corpName(), L = readList().length, w = x => !has || x == null || x === '' ? '입력 전' : fmt(x) + '원';
+  const list = curTab === 'v-list', tax = Number(v('134')) || 0;
+  document.getElementById('sh-vd').textContent = list ? `저장한 신고서 ${L}건` : !has ? '새 신고서' : tax < 0 ? `환급받을 세액 ${fmt(-tax)}원` : `차감납부할세액 ${fmt(tax)}원`;
+  document.getElementById('sh-vs').textContent = list ? '열어서 이어서 고칠 수 있습니다.' : has ? `${n || '법인명 입력 전'}${inputs['11'] ? ', ' + inputs['11'] : ''}. 서식을 골라 자료 준비부터 신고서 작성까지 차례로 채우세요.` : '값은 직접 넣거나 각 페이지의 ‘엑셀 불러오기’로 채웁니다. 음수는 - 또는 △로 넣습니다.';
+  const g = document.getElementById('sh-gates'); g.hidden = list;
+  g.querySelector('ol').innerHTML = [['결산서상 당기순손익', 101], ['각 사업연도소득금액', 107], ['과세표준', 112], ['산출세액', 119], ['가감계', 125]].map(([a, k]) => `<li>${a}<b>${w(v(k))}</b></li>`).join('');
+  const s = document.getElementById('s-list'); if (s) s.textContent = L + '건';
+}
 // 내보내기: 지금 상태(브라우저에 저장된 것 전부)를 파일 하나로
 const SAVE_APP = 'corp-tax-filer';
 document.getElementById('btnExport').onclick = () => {
@@ -6045,7 +6175,7 @@ document.getElementById('btnExport').onclick = () => {
   a.href = url; a.download = `작성기_저장_${stamp}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus(`내보냈습니다: ${a.download} (다운로드 폴더) — USB에 옮겨 두면 다른 컴퓨터에서 '가져오기'로 이어 쓸 수 있습니다.`);
+  setStatus(`${a.download} 저장을 요청했습니다. 다른 컴퓨터에서는 ‘파일 열기’로 이어 쓸 수 있습니다.`);
 };
 // 가져오기: 내보낸 파일을 골라 그 상태로 (지금 값은 바뀜)
 document.getElementById('btnImport').onclick = () => document.getElementById('fileSave').click();
@@ -6058,14 +6188,14 @@ document.getElementById('fileSave').onchange = e => {
     let s;
     try { s = JSON.parse(fr.result); } catch (err) { s = null; }
     const obj = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
-    if (!s || s.app !== SAVE_APP || !s.data) { setStatus(`'${file.name}'은 작성기에서 내보낸 파일이 아닙니다.`); return; }
+    if (!s || s.app !== SAVE_APP || !s.data) { setStatus(`'${file.name}'은 이 작성기에서 저장한 입력 파일이 아닙니다.`); return; }
     const when = s.savedAt ? new Date(s.savedAt).toLocaleString('ko-KR') : '';
-    if (!confirm(`'${file.name}'${when ? ` (${when}에 저장)` : ''}을 가져올까요?\n지금 작성기에 있는 값은 이 파일 내용으로 바뀝니다.`)) return;
+    if (!confirm(`'${file.name}'${when ? ` (${when}에 저장)` : ''}을 열까요?\n지금 작성기에 있는 값은 이 파일 내용으로 바뀝니다.`)) return;
     const D = s.data;
     inputs = obj(D.inputs); lists = obj(D.lists); excel = obj(D.excel); loaded = obj(D.loaded);
     checks = obj(D.checks); scrolls = obj(D.scrolls); curTab = typeof D.tab === 'string' ? D.tab : 'v-home'; tx = txFix(D.tx); ij = ijFix(D.ij); uj = ujFix(D.uj); ig = igFix(D.ig); sj = sjFix(D.sj); dp = dpFix(D.dp); jb = jbFix(D.jb); nl = nlFix(D.nl);
     save(); rebuild(); showTab(curTab); restoreScroll();
-    setStatus(`가져왔습니다: ${file.name}`);
+    listId = null; setStatus(`열었습니다: ${file.name}`);
   };
   fr.readAsText(file);
 };
@@ -6080,11 +6210,7 @@ window.addEventListener('scroll', () => {
 document.getElementById('btnPrint').onclick = () => printCtx(ctxOf(curTab));
 
 // 서식 이미지(파일 맨 아래)까지 다 읽은 뒤 시작
-/* 왼쪽 탭을 머리(header) 아래에 화면 높이로 고정 — 머리 높이는 화면 폭에 따라 바뀜 */
-function fitSide() { document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px'); }
-window.addEventListener('resize', fitSide);
 document.addEventListener('DOMContentLoaded', () => {
-  fitSide();
   load(); buildTabs(); buildPages(); refresh(); showTab(curTab); restoreScroll();
 });
 // 서식 그림까지 그려진 뒤 보던 위치로 한 번 더 (그림이 늦게 그려지면 페이지 길이가 모자라 위치가 잘림)
